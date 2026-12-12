@@ -10,7 +10,7 @@ The MVP target is to deliver a working backend by **July 22, 2026**. The system 
 access, property listings, media upload, booking flows, dynamic price calculation, moderation, reviews, basic analytics, 
 documentation, and deployment infrastructure.
 
-This repository contains the foundational backend setup and application structure for the platform (Release Version 1.0.1).
+This repository contains the foundational backend setup and application structure for the platform (Release Version 1.1.3).
 
 ## Development Agreement
 
@@ -160,7 +160,7 @@ The following items are intentionally postponed for post-defense self-developmen
 ### Backend Implementation Status
 All core application modules planned for the platform MVP have been successfully migrated to a stabilized 3-Tier Layered Architecture (`Controller → Service → Repository`) and are fully connected via API version `v1` routes as of release `v0.6.0`.
 
-The project is currently at release `v1.1.2` (stabilization line: black-box E2E suite, code style cleanup and regression-tested bug fixes). See [CHANGELOG.md](CHANGELOG.md) for release history and [ROADMAP.md](ROADMAP.md) for planned work.
+The project is currently at release `v1.1.3` (stabilization line: black-box E2E suite, regression-tested bug fixes, and Django migration cleanup). See [CHANGELOG.md](CHANGELOG.md) for release history and [ROADMAP.md](ROADMAP.md) for planned work.
 
 ### 📊 Database Seeding
 To populate your local database with realistic German test data (users, listings, reviews, bookings), use the custom management command:

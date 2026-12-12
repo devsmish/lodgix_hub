@@ -167,6 +167,7 @@ Delivered:
 - v1.1.0: black-box API end-to-end suite in `tests_e2e/` (pytest + Playwright `APIRequestContext`, Page Object Model) and core model unit tests in `core/tests_pt.py`.
 - v1.1.1: repository-wide `isort`, `black` and `flake8` cleanup.
 - v1.1.2: regression-tested bug fixes (Issue #170): booking validation returns `400` instead of `500`, public profile access accepts `pending` and `confirmed` bookings, `BaseModel.all_objects` supports bulk `restore()`, draft photo/room visibility and dynamic reference-data creation are covered by dedicated regression tests.
+- v1.1.3: resolved conflicting and redundant Django migrations (Issue #186) and removed stale bookings migration tests (Issue #187).
 
 Planned (backlog under review):
 

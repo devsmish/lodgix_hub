@@ -4,6 +4,15 @@ All notable changes to LodgixHub will be documented in this file.
 
 The format follows a simple chronological structure.
 
+## [1.1.3] - 2026-12-12
+
+### Fixed
+- **Django Migration Conflicts (Issue #186):** Removed the conflicting and duplicate bookings migrations and the redundant listings amenity migration, leaving a consistent migration history aligned with the current models.
+- **Stale Booking Migration Tests (Issue #187):** Removed tests that imported a non-existent migration, allowing the bookings unit-test suite to run successfully.
+
+### Notes
+- The bookings data migration that converted legacy lowercase cancellation-reason codes to uppercase was removed. This migration cleanup assumes databases are recreated.
+
 ## [1.1.2] - 2026-11-21
 
 ### Fixed

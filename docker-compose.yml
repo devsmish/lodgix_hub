@@ -12,15 +12,25 @@ services:
     ports:
       - "127.0.0.1:3310:3306"
     volumes:
-      # local db
-      - D:/DB/LodgixHub_db:/var/lib/mysql
-      # docker db
-      # - db_data:/var/lib/mysql
-      - ./dump:/docker-entrypoint-initdb.d  # To restore the database from a dump, the local directory must be empty.
+      - type: bind
+        source: "${MYSQL_DATA_DIR:-./.docker/mysql-data}"
+        target: /var/lib/mysql
+      - ./deploy/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 5s
       timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
       retries: 10
 
   web:
@@ -30,10 +40,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     env_file:
       - .env.docker
     environment:
-      - ENV_FILE=.env.docker
+      ENV_FILE: .env.docker
+      REDIS_CACHE_URL: redis://redis:6379/1
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
     ports:
       - "7000:8000"
     volumes:
@@ -41,5 +56,4 @@ services:
       - media_data:/app/media
 
 volumes:
-  # db_data: # docker db
   media_data:

@@ -168,12 +168,12 @@ Delivered:
 - v1.1.1: repository-wide `isort`, `black` and `flake8` cleanup.
 - v1.1.2: regression-tested bug fixes (Issue #170): booking validation returns `400` instead of `500`, public profile access accepts `pending` and `confirmed` bookings, `BaseModel.all_objects` supports bulk `restore()`, draft photo/room visibility and dynamic reference-data creation are covered by dedicated regression tests.
 - v1.1.3: resolved conflicting and redundant Django migrations (Issue #186) and removed stale bookings migration tests (Issue #187).
+- v1.1.4: isolated unit-test cache from Redis (Issue #188); made the Docker MySQL development environment configurable and separated root/application credentials (Issue #190); added Docker Compose Celery worker and Beat services (Issue #193); granted MySQL test-database privileges on initialization (Issue #194).
 
 Planned (backlog under review):
 
-- Docker-only development and test environment: MySQL init script granting the application user privileges on `test_*` databases, named volume instead of host paths.
 - Split large `tests.py` modules into per-app `tests/` packages with shared factories.
-- Run the full suite (unit and E2E) against MySQL 8 in Docker and fix engine-specific differences.
+- Complete and pass the full E2E suite against MySQL 8 in Docker; the full unit suite passes on MySQL, but the complete E2E run remains to be verified after the fixture fix.
 - Numeric correctness tests for pricing: total price, last-minute discounts, deposits.
 - Search, filter, sorting and pagination tests for `GET /api/v1/listings/`.
 - Management command and Celery task tests: `process_bookings`, `update_listing_current_price`.

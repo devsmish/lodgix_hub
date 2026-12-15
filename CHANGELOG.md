@@ -4,6 +4,17 @@ All notable changes to LodgixHub will be documented in this file.
 
 The format follows a simple chronological structure.
 
+## [1.1.4] - 2026-12-15
+
+### Added
+- **Redis-Independent Unit-Test Cache (Issue #188):** Added test settings that use `LocMemCache`, so unit tests can exercise cache-dependent behavior without requiring a live Redis cache.
+- **Celery Worker and Beat in Development Compose (Issue #193):** Added dedicated worker and scheduler services using the Compose MySQL and Redis endpoints; Beat uses `django_celery_beat`'s `DatabaseScheduler`.
+- **Docker, Redis, and Celery Guides:** Added focused development guides covering configuration, initialization, migrations, fake data, test execution, task scheduling, and safe shutdown.
+
+### Fixed
+- **Portable Docker Development Environment (Issue #190):** Replaced the hard-coded MySQL host path with configurable `MYSQL_DATA_DIR`, made container database endpoints explicit, and separated the MySQL root credential from the application credential.
+- **MySQL Test-Database Grants (Issue #194):** Added a MySQL initialization script granting the application user access to `test_%` databases so Django can create its temporary MySQL test database.
+
 ## [1.1.3] - 2026-12-12
 
 ### Fixed

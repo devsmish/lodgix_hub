@@ -160,16 +160,19 @@ The following items are intentionally postponed for post-defense self-developmen
 ### Backend Implementation Status
 All core application modules planned for the platform MVP have been successfully migrated to a stabilized 3-Tier Layered Architecture (`Controller → Service → Repository`) and are fully connected via API version `v1` routes as of release `v0.6.0`.
 
-The project is currently at release `v1.1.3` (stabilization line: black-box E2E suite, regression-tested bug fixes, and Django migration cleanup). See [CHANGELOG.md](CHANGELOG.md) for release history and [ROADMAP.md](ROADMAP.md) for planned work.
+The project is currently at release `v1.1.4` (stabilization line: black-box E2E suite, migration cleanup, and a portable Docker development and test stack). See [CHANGELOG.md](CHANGELOG.md) for release history and [ROADMAP.md](ROADMAP.md) for planned work.
 
 ### 📊 Database Seeding
-To populate your local database with realistic German test data (users, listings, reviews, bookings), use the custom management command:
+To populate the running Docker development database with realistic German test data (users, listings, reviews,
+bookings), run the custom management command inside the web container:
 
 ```bash
 # Quick start with default settings (70 landlords, 100 tenants, etc.)
-python manage.py seed_fake_data
-python manage.py seed_fake_data --landlords 100 --listings-per-landlord 4 --tenants 300 --moderators 3
+docker compose exec web python manage.py seed_fake_data
 ```
+
+The command requires `FAKER_USER_PASSWORD` in `.env.docker`. See the [Docker runbook](docs/docker.md) for initial
+database setup and optional sizing arguments.
 
 ## Planned Backend Modules
 
@@ -265,18 +268,29 @@ python -c "from django.core.management.utils import get_random_secret_key; print
 
 Copy the generated value into `SECRET_KEY` in the local `.env` file.
 
-### 5. Configure Database Variables
+### 5. Configure Docker MySQL
 
-For local MySQL development, fill these variables in `.env`:
+MySQL runs in Docker for development and tests. Copy `.env.example` to `.env`; host-run Django commands connect to the
+published MySQL port:
 ```env
 USE_MYSQL=True
 MYSQL_NAME=db_name
 MYSQL_USER=db_user_user
 MYSQL_PASSWORD=change-me
+DB_ROOT_PASSWORD=use-a-different-strong-password
 MYSQL_HOST=127.0.0.1
-MYSQL_PORT=3306
+MYSQL_PORT=3310
+MYSQL_DATA_DIR=./.docker/mysql-data
 ```
-*Note: The exact local MySQL database and user creation commands will be added after the database setup task is approved.*
+
+`MYSQL_DATA_DIR` is the host directory where Docker stores the persistent MySQL data. Set it in your local `.env` to
+an absolute path on the drive where you want to store the database; the relative value above is a portable fallback.
+`DB_ROOT_PASSWORD` is read by Compose from the project-root `.env` and must differ from the application user's
+`MYSQL_PASSWORD`.
+
+For the containerized Django service, create `.env.docker` from `.env.example` and set `MYSQL_HOST=db` and
+`MYSQL_PORT=3306`. Use the same database name and application credentials in both files. See the
+[Docker runbook](docs/docker.md) for complete configuration and initialization instructions.
 
 ### 6. Run Migrations
 
@@ -298,72 +312,59 @@ python manage.py runserver
 
 ### 9. Containerized Development Setup (Docker)
 
-As of release `v0.5.0`, the application is fully containerized for local development to ensure environment consistency 
-and eliminate host machine dependency mismatches.
+The development stack runs Django, MySQL, Redis, a Celery worker, and Celery Beat with Docker Compose. The full
+configuration, first-run procedure, data initialization, tests, and safe reset instructions are in the
+[Docker development and test runbook](docs/docker.md).
 
 #### Prerequisites
 - Docker and Docker Compose installed on your host machine.
-- Ports `8000` (application) and `3307` (MySQL external map) free from conflicts.
+- Ports `7000` (application), `3310` (MySQL), and `6379` (Redis) free from conflicts.
 
-#### Environment Configuration
-Create a dedicated `.env.docker` file based on `.env.example`:
-* Change `MYSQL_HOST` to `db` (the service orchestrator name).
-* Configure `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, and `DJANGO_SUPERUSER_PASSWORD` to automate admin 
-* creation.
+For a new database, set `MYSQL_DATA_DIR` to a new, empty directory on the desired drive, then run:
 
-#### Execution Commands
+```powershell
+docker compose config --quiet
+docker compose up -d db redis
+docker compose run --build --rm --no-deps --entrypoint python web manage.py migrate
+docker compose run --rm --no-deps --entrypoint python web manage.py seed_fake_data
+docker compose up -d --build
+```
 
-* **Build and run the services in the foreground:**
-  ```bash
-  docker compose up --build
-  ```
-  
-* **Run services in the background (detached mode):**
-  ```bash
-  docker compose up -d
-  ```
- 
-* **Stop containers while preserving state (volume data):**
-  ```bash
-  docker compose down
-  ```
-  
-* **Completely wipe container volumes and reset the database environment:**
-  ```bash
-  docker compose down -v
-  ```
-  
-Once operational, the Django application will serve traffic at http://127.0.0.1:8000/. 
-External database clients can attach to the isolated MySQL engine via 127.0.0.1:3310.
+The Django application is available at <http://127.0.0.1:7000/>. Django applies migrations on web-container startup;
+the explicit migration step above ensures the schema is ready before Celery Beat and the worker start. Seed a database
+once. To preserve MySQL data and stop all services, run `docker compose down`; do not use `docker compose down -v` for
+routine shutdown. To reset safely, point `MYSQL_DATA_DIR` to another new, empty directory rather than deleting the
+existing database directory.
+
+Run unit and E2E tests sequentially inside the running web container:
+
+```powershell
+docker compose exec web python manage.py test
+docker compose exec web python -m pytest tests_e2e/tests/
+```
+
+Both runners use a separate `test_<MYSQL_NAME>` database. The MySQL initialization script grants the application user
+access to `test_%` databases on first initialization. See the
+[Docker runbook](docs/docker.md) for existing-database grants and other first-run details.
 
 ### 10. ⚙️ Asynchronous Infrastructure (Celery & Redis)
 
 As of release `v0.8.0`, the background processing pipeline relies on Redis and Celery. 
 
-To run the full async infrastructure locally in development mode:
-
-1) **Start Redis Broker & Cache Containers:**
-   ```bash
-   docker run -d --name django-redis -p 6379:6379 redis:alpine
-   ```
-   
-2) **Start Celery Worker (In a dedicated terminal):**
-   ```bash
-   celery -A config worker --loglevel=info -P solo
-   ```
-   
-3) **Start Celery Beat Scheduler (In a dedicated terminal):**
-   ```bash
-   celery -A config beat --loglevel=info
-   ```
+Redis, the Celery worker, and Beat are managed by Compose. Redis is bound to localhost for host-run tools; containers
+connect to the `redis` service. See the [Redis guide](docs/redis.md) and [Celery guide](docs/celery.md) for connection
+details, schedules, logs, and troubleshooting.
    
 ### 11. Faker
 
-Populates the database with default parameters predefined in the argument parser:
-   ```bash
-   python manage.py seed_fake_data
-   python manage.py seed_fake_data --landlords 100 --listings-per-landlord 4 --tenants 300 --moderators 3
-  ```
+For the Docker development database, seed fake data with:
+
+```powershell
+docker compose exec web python manage.py seed_fake_data
+```
+
+The command requires `FAKER_USER_PASSWORD` in `.env.docker`. See the [Docker runbook](docs/docker.md) for initial
+database setup and optional sizing arguments.
 
 ### 12. ☁️ AWS Production Deployment
 
@@ -474,10 +475,8 @@ instructs the test runner to execute the exact same test suite against a remote 
 bypassing local database initialization entirely.
 
 ### Running the E2E Tests
-```bash
-redis-server --daemonize yes   # Required for background tasks / price cache dependencies
-python -m pytest tests_e2e/tests/
-```
+Run `docker compose exec web python -m pytest tests_e2e/tests/` after completing the Docker setup in
+[docs/docker.md](docs/docker.md). The full test workflow and MySQL test-database requirements are documented there.
 
 ***Note: pytest.ini at the root project level configures DJANGO_SETTINGS_MODULE, test paths, and disables the default 
 pytest-playwright plugin to allow direct use of playwright.sync_api***

@@ -52,9 +52,8 @@ class APIActor:
         self.rooms = APIRoomActions(request_context, self.session, pw_thread)
         self.users = APIUserActions(request_context, self.session, pw_thread)
 
-
-def use_token(self, access_token: str) -> None:
-    """Injecting an existing access token directly (bypassing `/auth/login/`) —
-    used for roles that cannot be created via public registration (e.g.,
-    moderator/admin); see `fixtures/users.py`."""
-    self.session.access_token = access_token
+    def use_token(self, access_token: str) -> None:
+        """Injecting an existing access token directly (bypassing `/auth/login/`) —
+        used for roles that cannot be created via public registration (e.g.,
+        moderator/admin); see `fixtures/users.py`."""
+        self.session.access_token = access_token

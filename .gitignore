@@ -152,6 +152,7 @@ activemq-data/
 .env
 .env.docker
 .env.aws
+.docker/mysql-data/
 !.env.example
 !.env.aws.example
 .envrc

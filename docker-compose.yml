@@ -17,7 +17,11 @@ services:
         target: /var/lib/mysql
       - ./deploy/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent",
+        ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -46,6 +50,9 @@ services:
       - .env.docker
     environment:
       ENV_FILE: .env.docker
+      USE_MYSQL: "True"
+      MYSQL_HOST: db
+      MYSQL_PORT: "3306"
       REDIS_CACHE_URL: redis://redis:6379/1
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
